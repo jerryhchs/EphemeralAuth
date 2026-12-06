@@ -1,0 +1,47 @@
+name: Build EphemeralAuth dylib
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile iOS arm64 dylib
+        run: |
+          xcrun --sdk iphoneos clang \
+            -arch arm64 \
+            -miphoneos-version-min=15.0 \
+            -dynamiclib \
+            -fobjc-arc \
+            -Wall -Wextra \
+            -framework Foundation \
+            -framework AuthenticationServices \
+            -install_name @rpath/EphemeralAuth.dylib \
+            EphemeralAuth.m \
+            -o EphemeralAuth.dylib
+          codesign -f -s - EphemeralAuth.dylib
+          file EphemeralAuth.dylib
+          otool -L EphemeralAuth.dylib
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EphemeralAuth-dylib
+          path: EphemeralAuth.dylib
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: EphemeralAuth v1.0.0
+          files: EphemeralAuth.dylib
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
