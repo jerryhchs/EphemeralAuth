@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Compile EphemeralAuth.dylib and ExtDumper.dylib
+      - name: Compile EphemeralAuth, ExtDumper, and piddump
         run: |
           xcrun --sdk iphoneos clang \
             -arch arm64 \
@@ -41,24 +41,34 @@ jobs:
             -o ExtDumper.dylib
           codesign -f -s - ExtDumper.dylib
 
-          file EphemeralAuth.dylib ExtDumper.dylib
-          otool -L ExtDumper.dylib
+          xcrun --sdk iphoneos clang \
+            -arch arm64 \
+            -miphoneos-version-min=15.0 \
+            -Wall -Wextra \
+            piddump.c \
+            -o piddump
+          codesign -f -s - --entitlements piddump.entitlements piddump
+
+          file EphemeralAuth.dylib ExtDumper.dylib piddump
+          codesign -d --entitlements :- piddump
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ios-tweaks
+          name: ios-tools
           path: |
             EphemeralAuth.dylib
             ExtDumper.dylib
+            piddump
 
       - name: Publish Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0
-          name: iOS Tweaks v1.1.0
+          tag_name: v1.2.0
+          name: iOS Tools v1.2.0
           files: |
             EphemeralAuth.dylib
             ExtDumper.dylib
+            piddump
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
