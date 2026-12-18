@@ -1,4 +1,4 @@
-name: Build EphemeralAuth dylib
+name: Build iOS Tweaks
 
 on:
   push:
@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Compile iOS arm64 dylib
+      - name: Compile EphemeralAuth.dylib and ExtDumper.dylib
         run: |
           xcrun --sdk iphoneos clang \
             -arch arm64 \
@@ -28,20 +28,37 @@ jobs:
             EphemeralAuth.m \
             -o EphemeralAuth.dylib
           codesign -f -s - EphemeralAuth.dylib
-          file EphemeralAuth.dylib
-          otool -L EphemeralAuth.dylib
 
-      - name: Upload Artifact
+          xcrun --sdk iphoneos clang \
+            -arch arm64 \
+            -miphoneos-version-min=15.0 \
+            -dynamiclib \
+            -fobjc-arc \
+            -Wall -Wextra \
+            -framework Foundation \
+            -install_name @rpath/ExtDumper.dylib \
+            ExtDumper.m \
+            -o ExtDumper.dylib
+          codesign -f -s - ExtDumper.dylib
+
+          file EphemeralAuth.dylib ExtDumper.dylib
+          otool -L ExtDumper.dylib
+
+      - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: EphemeralAuth-dylib
-          path: EphemeralAuth.dylib
+          name: ios-tweaks
+          path: |
+            EphemeralAuth.dylib
+            ExtDumper.dylib
 
       - name: Publish Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: EphemeralAuth v1.0.0
-          files: EphemeralAuth.dylib
+          tag_name: v1.1.0
+          name: iOS Tweaks v1.1.0
+          files: |
+            EphemeralAuth.dylib
+            ExtDumper.dylib
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
